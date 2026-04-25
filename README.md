@@ -36,8 +36,30 @@ Husky is installed through the `prepare` script.
 This project uses semantic-release on `main` and `master`.
 
 - GitHub Actions runs CI on pushes and pull requests.
-- The release workflow generates GitHub releases and updates `CHANGELOG.md`.
+- The release workflow generates GitHub releases, updates `CHANGELOG.md`, and rewrites the Kubernetes image tag in `k8s/deployment.yaml`.
+- The container workflow publishes the released image to GHCR after a GitHub release is published.
 - Commit messages should follow the Conventional Commits format, for example `feat: add countdown overlay`.
+
+## Docker
+
+Build and run the production container locally:
+
+```bash
+docker build -t teleprompter .
+docker run --rm -p 8080:80 teleprompter
+```
+
+The image is built from the Vite production bundle and served by Nginx.
+
+## Kubernetes
+
+Kubernetes manifests live under [`k8s/`](./k8s).
+
+```bash
+kubectl apply -k k8s
+```
+
+The release process updates the deployment image tag to the released application version before semantic-release commits the release metadata.
 
 ## Project structure
 
