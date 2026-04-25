@@ -1,0 +1,493 @@
+/* ── Reset ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:         #0a0a0a;
+  --text:       #f0f0f0;
+  --accent:     #4af;
+  --muted:      #666;
+  --border:     #222;
+  --surface:    #111;
+  --ctrl-bg:    rgba(12, 12, 12, 0.96);
+  --focus-bg:   rgba(68, 170, 255, 0.06);
+  --focus-line: rgba(68, 170, 255, 0.18);
+  --note-bg:    #0e1620;
+  --note-border: #1a3050;
+  --code-bg:    #0d0d0d;
+}
+
+html, body, #root {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Georgia', serif;
+}
+
+/* ══════════════════════════════
+   Dropzone page
+══════════════════════════════ */
+.dropzone-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  gap: 2rem;
+}
+
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: min(480px, 90vw);
+  padding: 3rem 2rem;
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s, background 0.15s;
+  text-align: center;
+}
+
+.dropzone--over {
+  border-color: var(--accent);
+  background: rgba(68, 170, 255, 0.04);
+}
+
+.dropzone-icon { font-size: 3rem; }
+
+.dropzone-title {
+  font-size: 1.4rem;
+  font-family: sans-serif;
+  font-weight: 600;
+}
+
+.dropzone-sub {
+  font-size: 0.85rem;
+  font-family: monospace;
+  color: var(--muted);
+}
+
+.dropzone-btn {
+  display: inline-block;
+  margin-top: 0.5rem;
+  padding: 0.5rem 1.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  color: var(--accent);
+  font-family: monospace;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dropzone-btn:hover { background: rgba(68, 170, 255, 0.08); }
+
+.dropzone-error {
+  color: #f66;
+  font-family: monospace;
+  font-size: 0.85rem;
+}
+
+.dropzone-hints {
+  font-family: monospace;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.hints-table { border-collapse: collapse; }
+.hints-table td { padding: 0.25rem 0.8rem; }
+.hints-table td:first-child { text-align: right; }
+.hints-table code {
+  color: var(--accent);
+  background: #181818;
+  padding: 0.1em 0.4em;
+  border-radius: 3px;
+}
+
+/* ══════════════════════════════
+   Teleprompter layout
+══════════════════════════════ */
+.tp-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* ── TOC Sidebar ── */
+.tp-toc {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 90;
+  background: #070707;
+  border-right: 1px solid #181818;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0.6rem 0 2rem;
+  scrollbar-width: thin;
+  scrollbar-color: #222 transparent;
+}
+
+.tp-toc-title {
+  font-family: monospace;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #2a2a2a;
+  padding: 0.6rem 0.9rem 0.8rem;
+  border-bottom: 1px solid #141414;
+  margin-bottom: 0.4rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tp-toc-item {
+  display: block;
+  width: 100%;
+  padding: 0.38rem 0.9rem;
+  background: none;
+  border: none;
+  border-left: 2px solid transparent;
+  text-align: left;
+  cursor: pointer;
+  font-family: monospace;
+  color: #404040;
+  line-height: 1.35;
+  transition: color 0.12s, border-color 0.12s, background 0.12s;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tp-toc-item:hover { color: #888; background: #0f0f0f; }
+
+.tp-toc-item--section {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-top: 0.3rem;
+}
+
+.tp-toc-item--subsection {
+  font-size: 0.65rem;
+  padding-left: 1.4rem;
+  color: #333;
+}
+.tp-toc-item--subsection:hover { color: #666; }
+
+.tp-toc-item--active {
+  color: var(--accent) !important;
+  border-left-color: var(--accent);
+  background: rgba(68, 170, 255, 0.04);
+}
+
+/* ── Controls bar ── */
+.tp-controls {
+  position: fixed;
+  top: 0;
+  right: 0;
+  /* left is set inline to match TOC width */
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0.9rem;
+  background: var(--ctrl-bg);
+  border-bottom: 1px solid var(--border);
+  font-family: monospace;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.ctrl-btn, .ctrl-back {
+  background: #1c1c1c;
+  border: 1px solid #333;
+  color: #ccc;
+  padding: 0.26rem 0.65rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-family: monospace;
+  font-size: 0.82rem;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+.ctrl-btn:hover, .ctrl-back:hover { background: #262626; }
+.ctrl-btn.active      { border-color: var(--accent); color: var(--accent); }
+.ctrl-btn.mirror-active { border-color: #f80; color: #f80; }
+.ctrl-back            { color: #888; }
+
+.ctrl-group {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.ctrl-label { color: #555; }
+
+.ctrl-value {
+  min-width: 2.4rem;
+  text-align: center;
+  color: var(--accent);
+  font-weight: bold;
+}
+
+.ctrl-filename {
+  flex: 1;
+  text-align: center;
+  color: #3a3a3a;
+  font-size: 0.72rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ctrl-hints { color: #2e2e2e; font-size: 0.68rem; white-space: nowrap; }
+
+/* ── Countdown overlay ── */
+.tp-countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.75);
+  cursor: pointer;
+}
+
+.tp-countdown-num {
+  font-family: sans-serif;
+  font-weight: 900;
+  font-size: clamp(8rem, 30vw, 22rem);
+  color: var(--accent);
+  line-height: 1;
+  animation: cd-pop 1s ease-out forwards;
+  user-select: none;
+}
+
+@keyframes cd-pop {
+  0%   { transform: scale(1.5); opacity: 0; }
+  15%  { transform: scale(1);   opacity: 1; }
+  75%  { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(0.7); opacity: 0; }
+}
+
+/* ── Focus line ── */
+.tp-focus-line {
+  position: fixed;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 10em;
+  background: var(--focus-bg);
+  border-top:    1px solid var(--focus-line);
+  border-bottom: 1px solid var(--focus-line);
+  transform: translateY(-50%);
+  pointer-events: none;
+  z-index: 50;
+}
+
+/* ── Scroll container ── */
+.tp-scroll-wrap {
+  position: fixed;
+  top: 44px;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+}
+
+.tp-content {
+  padding: 60vh 10vw;
+  will-change: transform;
+}
+
+.tp-content.mirrored { transform: scaleX(-1); }
+
+/* ── Document title (H1) ── */
+.tp-doc-title {
+  font-family: sans-serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #444;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 4rem;
+  text-align: center;
+}
+
+/* ── Section (H2) ── */
+.tp-section-mark {
+  font-family: sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 4rem 0 2rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #1a2a3a;
+}
+
+/* ── Subsection (H3) ── */
+.tp-subsection-mark {
+  font-family: sans-serif;
+  font-size: 0.7rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 2.5rem 0 1.2rem;
+  padding-left: 0.6em;
+  border-left: 2px solid #252525;
+}
+
+/* ── Prose (paragraphs, lists, blockquotes) ── */
+.tp-prose p {
+  font-size: var(--font-size, 2rem);
+  line-height: 1.65;
+  margin-bottom: 1em;
+  color: var(--text);
+}
+
+.tp-prose ul,
+.tp-prose ol {
+  font-size: var(--font-size, 2rem);
+  line-height: 1.65;
+  margin: 0 0 1em 1.4em;
+  color: var(--text);
+}
+
+.tp-prose strong { color: #fff; }
+
+.tp-prose code {
+  font-family: monospace;
+  font-size: 0.8em;
+  background: #181818;
+  border: 1px solid #2a2a2a;
+  border-radius: 3px;
+  padding: 0.1em 0.4em;
+  color: #88ccff;
+}
+
+.tp-prose blockquote {
+  font-size: var(--font-size, 2rem);
+  border-left: 3px solid #2a2a2a;
+  padding-left: 1em;
+  color: #aaa;
+  font-style: italic;
+  margin-bottom: 1em;
+}
+
+/* ── Code block ── */
+.tp-code {
+  position: relative;
+  background: var(--code-bg);
+  border: 1px solid #1e1e1e;
+  border-radius: 8px;
+  padding: 1.2rem 1.4rem;
+  margin: 0.8rem 0 2rem;
+  overflow-x: auto;
+  font-family: monospace;
+  font-size: calc(var(--font-size, 2rem) * 0.38);
+  line-height: 1.6;
+}
+
+.tp-code code {
+  color: #a8d8a8;
+  white-space: pre;
+}
+
+.tp-code-lang {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.8rem;
+  font-size: 0.75em;
+  color: #333;
+  font-family: monospace;
+  letter-spacing: 0.05em;
+}
+
+/* ── Note block (H4, collapsible) ── */
+.tp-note {
+  margin: 1rem 0 1.5rem;
+  border: 1px solid var(--note-border);
+  border-radius: 6px;
+  background: var(--note-bg);
+  overflow: hidden;
+}
+
+.tp-note-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.65rem 1rem;
+  background: none;
+  border: none;
+  color: #7ab;
+  font-family: monospace;
+  font-size: calc(var(--font-size, 2rem) * 0.36);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.12s, color 0.12s;
+}
+.tp-note-toggle:hover { background: rgba(68, 170, 255, 0.05); color: var(--accent); }
+
+.tp-note-arrow {
+  color: var(--accent);
+  font-size: 1.1em;
+  line-height: 1;
+  min-width: 0.8em;
+}
+
+.tp-note-body {
+  padding: 0.8rem 1.2rem 1rem;
+  border-top: 1px solid var(--note-border);
+}
+
+.tp-note-body p {
+  font-size: calc(var(--font-size, 2rem) * 0.38);
+  line-height: 1.6;
+  color: #aaa;
+  margin-bottom: 0.7em;
+}
+
+.tp-note-body code {
+  font-family: monospace;
+  font-size: 0.9em;
+  color: #88ccff;
+  background: #111;
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+}
+
+.tp-note-body pre {
+  background: var(--code-bg);
+  border: 1px solid #1e1e1e;
+  border-radius: 6px;
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  font-size: 0.88em;
+  margin: 0.5rem 0;
+}
+
+.tp-note-body pre code {
+  background: none;
+  padding: 0;
+  color: #a8d8a8;
+  white-space: pre;
+}
+
+.tp-note-body ul,
+.tp-note-body ol {
+  font-size: calc(var(--font-size, 2rem) * 0.38);
+  line-height: 1.6;
+  color: #aaa;
+  margin: 0 0 0.7em 1.4em;
+}
+
+/* ── End padding ── */
+.tp-end-pad { height: 55vh; }
