@@ -7,6 +7,37 @@ const SPEED_MAX  = 10
 const FONT_MIN   = 0.8
 const FONT_MAX   = 6
 const TOC_W      = 210   // sidebar width in px
+const SETTINGS_KEY = 'teleprompter-settings'
+const DEFAULT_SETTINGS = {
+  speed: 1.0,
+  fontSize: 2.0,
+  mirrored: false,
+  showFocusLine: true,
+  showToc: true,
+}
+
+function clampSetting(value, min, max, fallback) {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback
+}
+
+function readSettings() {
+  if (typeof window === 'undefined') return DEFAULT_SETTINGS
+
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) ?? '{}')
+    return {
+      speed: clampSetting(parsed.speed, SPEED_MIN, SPEED_MAX, DEFAULT_SETTINGS.speed),
+      fontSize: clampSetting(parsed.fontSize, FONT_MIN, FONT_MAX, DEFAULT_SETTINGS.fontSize),
+      mirrored: typeof parsed.mirrored === 'boolean' ? parsed.mirrored : DEFAULT_SETTINGS.mirrored,
+      showFocusLine: typeof parsed.showFocusLine === 'boolean' ? parsed.showFocusLine : DEFAULT_SETTINGS.showFocusLine,
+      showToc: typeof parsed.showToc === 'boolean' ? parsed.showToc : DEFAULT_SETTINGS.showToc,
+    }
+  } catch {
+    return DEFAULT_SETTINGS
+  }
+}
 
 function NoteBlock({ title, html }) {
   const [open, setOpen] = useState(false)
@@ -69,6 +100,7 @@ function Block({ block, fontSize, tocIdx }) {
 
 export default function Teleprompter({ script, filename, onBack }) {
   const { title, blocks } = script
+  const [initialSettings] = useState(readSettings)
 
   // TOC: only section + subsection blocks, in order
   const tocItems = blocks
@@ -81,7 +113,6 @@ export default function Teleprompter({ script, filename, onBack }) {
 
   // Scroll / playback refs
   const playingRef      = useRef(false)
-  const speedRef        = useRef(1.0)
   const scrollYRef      = useRef(0)
   const lastTimeRef     = useRef(null)
   const contentRef      = useRef(null)
@@ -95,13 +126,28 @@ export default function Teleprompter({ script, filename, onBack }) {
   const tocPanelRef     = useRef(null)
 
   const [playing,        setPlayingState]  = useState(false)
-  const [speed,          setSpeedState]    = useState(1.0)
-  const [fontSize,       setFontSize]      = useState(2.0)
-  const [mirrored,       setMirrored]      = useState(false)
-  const [showFocusLine,  setShowFocusLine] = useState(true)
-  const [showToc,        setShowToc]       = useState(true)
+  const [speed,          setSpeedState]    = useState(initialSettings.speed)
+  const [fontSize,       setFontSize]      = useState(initialSettings.fontSize)
+  const [mirrored,       setMirrored]      = useState(initialSettings.mirrored)
+  const [showFocusLine,  setShowFocusLine] = useState(initialSettings.showFocusLine)
+  const [showToc,        setShowToc]       = useState(initialSettings.showToc)
   const [activeToc,      setActiveToc]     = useState(0)
   const [countdown,      setCountdown]     = useState(null)  // null | 3 | 2 | 1
+  const speedRef = useRef(speed)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        speed,
+        fontSize,
+        mirrored,
+        showFocusLine,
+        showToc,
+      }))
+    } catch {
+      // Ignore storage failures so the teleprompter still works in restricted environments.
+    }
+  }, [fontSize, mirrored, showFocusLine, showToc, speed])
 
   const setPlaying = useCallback((val) => {
     if (val) lastTimeRef.current = null
