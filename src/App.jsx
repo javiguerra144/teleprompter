@@ -7,6 +7,14 @@ export default function App() {
   const [filename, setFilename] = useState('')
   const [error,    setError]    = useState('')
   const [dragging, setDragging] = useState(false)
+  const [sourceUrl, setSourceUrl] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const applyScript = useCallback((markdown, name) => {
+    const parsed = parseScript(markdown)
+    setFilename(name)
+    setScript(parsed)
+  }, [])
 
   const loadFile = useCallback((file) => {
     if (!file) return
@@ -17,12 +25,43 @@ export default function App() {
     setError('')
     const reader = new FileReader()
     reader.onload = (e) => {
-      const parsed = parseScript(e.target.result)
-      setFilename(file.name)
-      setScript(parsed)
+      applyScript(e.target.result, file.name)
     }
     reader.readAsText(file)
-  }, [])
+  }, [applyScript])
+
+  const loadUrl = useCallback(async () => {
+    const nextUrl = sourceUrl.trim()
+    if (!nextUrl) {
+      setError('Enter a markdown URL')
+      return
+    }
+
+    let resolvedUrl
+    try {
+      resolvedUrl = new URL(nextUrl)
+    } catch {
+      setError('Enter a valid absolute URL')
+      return
+    }
+
+    setLoading(true)
+    setError('')
+
+    try {
+      const response = await fetch(resolvedUrl)
+      if (!response.ok) {
+        throw new Error(`Request failed with status ${response.status}`)
+      }
+
+      const markdown = await response.text()
+      applyScript(markdown, resolvedUrl.href)
+    } catch (err) {
+      setError(err.message || 'Could not load the markdown URL')
+    } finally {
+      setLoading(false)
+    }
+  }, [applyScript, sourceUrl])
 
   const onDrop = useCallback((e) => {
     e.preventDefault()
@@ -33,6 +72,10 @@ export default function App() {
   const onDragOver  = (e) => { e.preventDefault(); setDragging(true) }
   const onDragLeave = () => setDragging(false)
   const onFileInput = (e) => loadFile(e.target.files[0])
+  const onUrlSubmit = (e) => {
+    e.preventDefault()
+    loadUrl()
+  }
 
   if (script) {
     return (
@@ -59,6 +102,20 @@ export default function App() {
           Browse file
           <input type="file" accept=".md" onChange={onFileInput} hidden />
         </label>
+        <div className="dropzone-divider">or</div>
+        <form className="dropzone-url" onSubmit={onUrlSubmit}>
+          <input
+            className="dropzone-input"
+            type="url"
+            inputMode="url"
+            placeholder="https://example.com/script.md"
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
+          />
+          <button className="dropzone-btn" type="submit" disabled={loading}>
+            {loading ? 'Loading…' : 'Load URL'}
+          </button>
+        </form>
         {error && <p className="dropzone-error">{error}</p>}
       </div>
 
