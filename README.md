@@ -21,7 +21,7 @@ The application accepts a local `.md` file or a remote Markdown URL, converts th
 - Toggle mirrored mode, focus line, and table of contents
 - Start playback with a 3-second countdown
 - Persist teleprompter preferences in `localStorage`
-- Deploy locally with Docker or to Kubernetes
+- Deploy to Vercel, Docker, or Kubernetes
 
 ## Requirements
 
@@ -84,12 +84,39 @@ Husky is installed through the `prepare` script.
 
 ## Deployment
 
+### Vercel
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/javiguerra144/teleprompter)
+
+This project can be deployed to Vercel as a static Vite application with the default settings:
+
+- Framework preset: `Vite`
+- Build command: `npm run build`
+- Output directory: `dist`
+
+You can also deploy from the CLI:
+
+```bash
+npm install -g vercel
+vercel
+```
+
+For production deployment:
+
+```bash
+vercel --prod
+```
+
+### Docker
+
 Build and run the production container locally:
 
 ```bash
 docker build -t teleprompter .
 docker run --rm -p 8080:80 teleprompter
 ```
+
+### Kubernetes
 
 Kubernetes manifests live under [`k8s/`](./k8s).
 
